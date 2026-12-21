@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { Button } from '../ui/Button.js'
 import { PlatformPreview } from './PlatformPreview.js'
 import { api } from '../../lib/api.js'
+import { useErrorModal } from '../../lib/errorModal.js'
 
 interface Props {
   post: any
@@ -13,6 +14,7 @@ interface Props {
 
 export function PostEditor({ post: initialPost, campaignId, onClose }: Props) {
   const qc = useQueryClient()
+  const { showError } = useErrorModal()
 
   const [livePost, setLivePost] = useState<any>(initialPost)
   const [caption, setCaption] = useState<string>(initialPost.caption)
@@ -37,7 +39,7 @@ export function PostEditor({ post: initialPost, campaignId, onClose }: Props) {
       setIsEditingDirection(false)
       qc.invalidateQueries({ queryKey: ['posts', campaignId] })
     },
-    onError: (e: Error) => alert(`Accepting direction failed: ${e.message}`),
+    onError: (e: Error) => showError('Accepting direction failed', e.message),
   })
 
   const isEditorPending = livePost.editorStatus === 'PENDING'
@@ -65,7 +67,7 @@ export function PostEditor({ post: initialPost, campaignId, onClose }: Props) {
       setLivePost(updated)
       qc.invalidateQueries({ queryKey: ['posts', campaignId] })
     },
-    onError: (e: Error) => alert(`Send to editor failed: ${e.message}`),
+    onError: (e: Error) => showError('Send to editor failed', e.message),
   })
 
   const regenerateMutation = useMutation({
@@ -75,7 +77,7 @@ export function PostEditor({ post: initialPost, campaignId, onClose }: Props) {
       setFeedback('')
       qc.invalidateQueries({ queryKey: ['posts', campaignId] })
     },
-    onError: (e: Error) => alert(`Regenerate failed: ${e.message}`),
+    onError: (e: Error) => showError('Regenerate failed', e.message),
   })
 
   const saveMutation = useMutation({
@@ -96,7 +98,7 @@ export function PostEditor({ post: initialPost, campaignId, onClose }: Props) {
       setLivePost(updated)
       qc.invalidateQueries({ queryKey: ['posts', campaignId] })
     },
-    onError: (e: Error) => alert(`Approval failed: ${e.message}`),
+    onError: (e: Error) => showError('Approval failed', e.message),
   })
 
   const pushMutation = useMutation({

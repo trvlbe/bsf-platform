@@ -1,0 +1,94 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-21T00:20:30.505Z",
+  "source": "auto-postool",
+  "partial": false,
+  "phase": null,
+  "phase_name": null,
+  "phase_dir": null,
+  "plan": null,
+  "task": null,
+  "total_tasks": null,
+  "status": "auto-checkpoint",
+  "completed_tasks": [],
+  "remaining_tasks": [],
+  "blockers": [],
+  "human_actions_pending": [],
+  "decisions": [],
+  "uncommitted_files": [
+    {
+      "status": "M",
+      "path": "frontend/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/campaigns/CampaignTable.tsx"
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/campaigns/LyricsStep.tsx"
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/components/posts/PostEditor.tsx"
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/Campaign/index.tsx"
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/NewCampaign.tsx"
+    },
+    {
+      "status": "M",
+      "path": "frontend/src/pages/Settings.tsx"
+    },
+    {
+      "status": "??",
+      "path": ".planning/"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/plans/2026-07-01-campaign-creative-layer.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/plans/2026-07-01-user-settings-ui.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/plans/2026-07-13-content-intelligence.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/plans/2026-07-13-post-preview-approval.md"
+    },
+    {
+      "status": "??",
+      "path": "docs/superpowers/plans/2026-07-14-post-media-preview.md"
+    },
+    {
+      "status": "??",
+      "path": "efficiency-audit.html"
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/components/ui/ErrorModal.test.tsx"
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/components/ui/ErrorModal.tsx"
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/lib/errorModal.test.tsx"
+    },
+    {
+      "status": "??",
+      "path": "frontend/src/lib/errorModal.tsx"
+    }
+  ],
+  "next_action": null,
+  "context_notes": "Recent commits:\n59d0aa2 chore: update SDD progress ledger — final whole-branch review complete, ready to merge\nf89d552 fix: update .env.example Buffer channel names, drop inert setLivePost before unmount\n6b58e74 chore: update SDD progress ledger for Task 7 — all 7 tasks complete, manual smoke check pending\ne0a200e docs: update Buffer env var names in CLAUDE.md\nfbcf680 chore: update SDD progress ledger for Task 6"
+}

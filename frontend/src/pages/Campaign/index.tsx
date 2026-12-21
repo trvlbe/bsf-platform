@@ -9,6 +9,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge.js'
 import { CalendarView } from './CalendarView.js'
 import { PostsView } from './PostsView.js'
 import { useAuth } from '../../lib/auth.js'
+import { useErrorModal } from '../../lib/errorModal.js'
 import { api, type DriveFile, type SongAnalysis } from '../../lib/api.js'
 
 type Tab = 'calendar' | 'posts'
@@ -18,6 +19,7 @@ export default function CampaignDetail() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const { showError } = useErrorModal()
   const [tab, setTab] = useState<Tab>('calendar')
   const [lyricsUrl, setLyricsUrl] = useState('')
   const [showLyricsInput, setShowLyricsInput] = useState(false)
@@ -37,25 +39,25 @@ export default function CampaignDetail() {
   const lyricsMutation = useMutation({
     mutationFn: () => api.importLyrics(id!, lyricsUrl),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['campaign', id] }); setShowLyricsInput(false); setLyricsUrl('') },
-    onError: (e: Error) => alert(`Lyrics import failed: ${e.message}`),
+    onError: (e: Error) => showError('Lyrics import failed', e.message),
   })
 
   const generateMutation = useMutation({
     mutationFn: () => api.generateCampaign(id!),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['campaign', id] }),
-    onError: (e: Error) => alert(`Generation failed: ${e.message}`),
+    onError: (e: Error) => showError('Generation failed', e.message),
   })
 
   const analyzeMutation = useMutation({
     mutationFn: () => api.analyzeBrief(id!),
     onSuccess: (data) => setBrief(data.brief),
-    onError: (e: Error) => alert(`Analysis failed: ${e.message}`),
+    onError: (e: Error) => showError('Analysis failed', e.message),
   })
 
   const saveBriefMutation = useMutation({
     mutationFn: (text: string) => api.updateCampaign(id!, { creativeBrief: text }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['campaign', id] }),
-    onError: (e: Error) => alert(`Failed to save brief: ${e.message}`),
+    onError: (e: Error) => showError('Failed to save brief', e.message),
   })
 
   const pushMutation = useMutation({
@@ -69,7 +71,7 @@ export default function CampaignDetail() {
       qc.invalidateQueries({ queryKey: ['campaigns'] })
       navigate('/dashboard')
     },
-    onError: (e: Error) => alert(`Delete failed: ${e.message}`),
+    onError: (e: Error) => showError('Delete failed', e.message),
   })
 
   const [assetsFolder, setAssetsFolder] = useState(campaign?.assetsFolderUrl ?? '')
@@ -87,13 +89,13 @@ export default function CampaignDetail() {
   const saveFolderMutation = useMutation({
     mutationFn: (url: string) => api.updateCampaign(id!, { assetsFolderUrl: url }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['campaign', id] }),
-    onError: (e: Error) => alert(`Failed to save folder: ${e.message}`),
+    onError: (e: Error) => showError('Failed to save folder', e.message),
   })
 
   const analyzeMusicMutation = useMutation({
     mutationFn: () => api.analyzeMusic(id!),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['campaign', id] }),
-    onError: (e: Error) => alert(`Music analysis failed: ${e.message}`),
+    onError: (e: Error) => showError('Music analysis failed', e.message),
   })
 
   if (isLoading || !campaign) return (

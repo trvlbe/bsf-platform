@@ -6,6 +6,7 @@ import { TopBar } from '../components/layout/TopBar.js'
 import { Button } from '../components/ui/Button.js'
 import { LyricsStep } from '../components/campaigns/LyricsStep.js'
 import { useAuth } from '../lib/auth.js'
+import { useErrorModal } from '../lib/errorModal.js'
 import { api } from '../lib/api.js'
 
 const PLATFORMS = ['TIKTOK', 'INSTAGRAM', 'YOUTUBE', 'FACEBOOK'] as const
@@ -15,6 +16,7 @@ const STEPS = ['Basics', 'Assets', 'Settings']
 export default function NewCampaign() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { showError } = useErrorModal()
   const [step, setStep] = useState(0)
   const [lyricsMarkdown, setLyricsMarkdown] = useState('')
   const [form, setForm] = useState({
@@ -38,7 +40,7 @@ export default function NewCampaign() {
       return campaign
     },
     onSuccess: (c) => navigate(`/campaigns/${c.id}`),
-    onError: (e: Error) => alert(`Failed to create campaign: ${e.message}`),
+    onError: (e: Error) => showError('Failed to create campaign', e.message),
   })
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>

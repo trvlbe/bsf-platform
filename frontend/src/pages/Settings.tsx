@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams, Link } from 'react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, type SettingsResponse } from '../lib/api.js'
+import { useErrorModal } from '../lib/errorModal.js'
 
 interface FieldConfig {
   key: keyof Omit<SettingsResponse, 'isSetupComplete'>
@@ -122,6 +123,7 @@ export default function Settings() {
   const [searchParams] = useSearchParams()
   const isSetup = searchParams.get('setup') === 'true'
   const queryClient = useQueryClient()
+  const { showError } = useErrorModal()
 
   const { data: settings, isLoading } = useQuery({
     queryKey: ['settings'],
@@ -136,7 +138,7 @@ export default function Settings() {
         window.location.replace('/dashboard')
       }
     },
-    onError: (e: Error) => alert(`Failed to save: ${e.message}`),
+    onError: (e: Error) => showError('Failed to save', e.message),
   })
 
   const handleSave = (key: string, value: string) => {

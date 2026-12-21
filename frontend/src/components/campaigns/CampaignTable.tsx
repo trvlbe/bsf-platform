@@ -3,15 +3,17 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowUpRight } from 'lucide-react'
 import { StatusBadge } from '../ui/StatusBadge.js'
 import { api } from '../../lib/api.js'
+import { useErrorModal } from '../../lib/errorModal.js'
 
 export function CampaignTable({ campaigns }: { campaigns: any[] }) {
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const { showError } = useErrorModal()
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => api.deleteCampaign(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['campaigns'] }),
-    onError: (e: Error) => alert(`Delete failed: ${e.message}`),
+    onError: (e: Error) => showError('Delete failed', e.message),
   })
 
   if (!campaigns.length) {

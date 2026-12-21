@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Button } from '../ui/Button.js'
 import { api } from '../../lib/api.js'
+import { useErrorModal } from '../../lib/errorModal.js'
 
 interface Props {
   lyricsMarkdown: string
@@ -14,6 +15,7 @@ interface Props {
 
 export function LyricsStep({ lyricsMarkdown, onLyricsChange, assetsFolderUrl, onAssetsFolderChange, onBack, onNext }: Props) {
   const [docUrl, setDocUrl] = useState('')
+  const { showError } = useErrorModal()
 
   const fetchMutation = useMutation({
     mutationFn: async () => {
@@ -23,7 +25,7 @@ export function LyricsStep({ lyricsMarkdown, onLyricsChange, assetsFolderUrl, on
     onSuccess: (md) => {
       onLyricsChange(md)
     },
-    onError: (e: Error) => alert(`Fetch failed: ${e.message}`),
+    onError: (e: Error) => showError('Fetch failed', e.message),
   })
 
   return (

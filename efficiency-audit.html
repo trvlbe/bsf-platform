@@ -1,0 +1,546 @@
+<title>Efficiency Audit — BSF Content Agent Diff</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0E1117;
+    --surface:  #161B22;
+    --border:   #2A3140;
+    --text:     #CDD5E0;
+    --muted:    #5E6E85;
+    --amber:    #E8A030;
+    --amber-dim:#7A4C10;
+    --low:      #3D7A5F;
+    --low-dim:  #1A3D2E;
+    --note:     #3A5A8A;
+    --note-dim: #1A2D4A;
+  }
+
+  html { background: var(--bg); color: var(--text); }
+
+  body {
+    font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.65;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 56px 24px 96px;
+  }
+
+  /* ─── Header ─── */
+  .audit-header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 32px;
+    margin-bottom: 40px;
+  }
+
+  .audit-eyebrow {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .audit-eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--amber);
+    flex-shrink: 0;
+  }
+
+  .audit-title {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--text);
+    text-wrap: balance;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+  }
+
+  .audit-meta {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .audit-meta span { white-space: nowrap; }
+
+  /* ─── Summary bar ─── */
+  .summary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 22px;
+    margin-bottom: 40px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .summary-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .summary-stat .value {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 28px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .summary-stat .label {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .summary-stat:not(:last-child) {
+    border-right: 1px solid var(--border);
+    padding-right: 16px;
+  }
+
+  /* ─── Section heading ─── */
+  .section-label {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    display: block;
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ─── Finding cards ─── */
+  .findings { display: flex; flex-direction: column; gap: 12px; }
+
+  .finding {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 4px 1fr;
+  }
+
+  .finding-stripe { grid-row: 1 / -1; }
+
+  .finding.sev-medium .finding-stripe { background: var(--amber); }
+  .finding.sev-low    .finding-stripe { background: var(--low); }
+  .finding.sev-note   .finding-stripe { background: var(--note); }
+
+  .finding-body { padding: 18px 20px; }
+
+  .finding-header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-bottom: 10px;
+  }
+
+  .finding-id {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .finding-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .badge {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+    line-height: 1.8;
+  }
+
+  .badge-medium { background: var(--amber-dim); color: var(--amber); }
+  .badge-low    { background: var(--low-dim);   color: #6EC99A; }
+  .badge-note   { background: var(--note-dim);  color: #7AAEE8; }
+
+  .finding-location {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .finding-location .file {
+    color: #7AAEE8;
+  }
+
+  .finding-summary {
+    font-size: 14.5px;
+    color: var(--text);
+    margin-bottom: 12px;
+    line-height: 1.6;
+  }
+
+  .code-block {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #9BB8D8;
+  }
+
+  .code-block .comment { color: var(--muted); }
+  .code-block .kw      { color: #CF8FEB; }
+  .code-block .fn      { color: #79C0FF; }
+  .code-block .str     { color: #A5D6FF; }
+  .code-block .op      { color: var(--amber); }
+
+  .fix-label {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .finding-failure {
+    background: color-mix(in srgb, var(--amber-dim) 50%, transparent);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 4px 4px 0;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: color-mix(in srgb, var(--text) 80%, var(--amber));
+    line-height: 1.55;
+  }
+
+  .finding.sev-low    .finding-failure { background: color-mix(in srgb, var(--low-dim) 50%, transparent); border-left-color: var(--low); color: color-mix(in srgb, var(--text) 85%, #6EC99A); }
+  .finding.sev-note   .finding-failure { background: color-mix(in srgb, var(--note-dim) 50%, transparent); border-left-color: var(--note); color: color-mix(in srgb, var(--text) 85%, #7AAEE8); }
+
+  .failure-prefix {
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 3px;
+    opacity: 0.7;
+  }
+
+  /* ─── Footer ─── */
+  .audit-footer {
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-family: ui-monospace, 'Cascadia Code', 'SF Mono', monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @media (max-width: 560px) {
+    .summary { grid-template-columns: 1fr 1fr; }
+    .summary-stat:nth-child(2) { border-right: none; padding-right: 0; }
+    .audit-title { font-size: 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<header class="audit-header">
+  <div class="audit-eyebrow">Efficiency Audit &mdash; Code Diff Review</div>
+  <h1 class="audit-title">BSF Content Agent<br>Diff Efficiency Report</h1>
+  <div class="audit-meta">
+    <span>scope: campaigns.ts &nbsp;/&nbsp; generate.ts &nbsp;/&nbsp; Campaign/index.tsx &nbsp;/&nbsp; briefAnalyzer.ts</span>
+    <span>6 findings</span>
+    <span>2 medium &nbsp;&middot;&nbsp; 2 low &nbsp;&middot;&nbsp; 2 note</span>
+  </div>
+</header>
+
+<div class="summary" role="region" aria-label="Finding summary">
+  <div class="summary-stat">
+    <span class="value">2</span>
+    <span class="label">Medium</span>
+  </div>
+  <div class="summary-stat">
+    <span class="value">2</span>
+    <span class="label">Low</span>
+  </div>
+  <div class="summary-stat">
+    <span class="value">2</span>
+    <span class="label">Note</span>
+  </div>
+</div>
+
+<div class="section-label">Findings</div>
+
+<div class="findings">
+
+  <!-- F-01 -->
+  <article class="finding sev-medium" aria-label="Finding 01">
+    <div class="finding-stripe" aria-hidden="true"></div>
+    <div class="finding-body">
+      <div class="finding-header">
+        <span class="finding-id">F-01</span>
+        <span class="finding-title">Sequential independent DB queries on hot path</span>
+        <span class="badge badge-medium">Medium</span>
+      </div>
+      <div class="finding-location">
+        <span class="file">campaigns.ts</span>
+        <span>&mdash; analyze-brief route</span>
+      </div>
+      <p class="finding-summary">
+        Campaign ownership and user API key are fetched in two sequential <code>await</code> calls. They share no dependency — the campaign fetch doesn't feed the user fetch. Each round-trip to Postgres adds latency before the expensive Claude call even starts.
+      </p>
+      <div class="code-block" role="img" aria-label="Current sequential code">
+<span class="comment">// current: ~two full round-trips before Claude is invoked</span>
+<span class="kw">const</span> campaign = <span class="kw">await</span> prisma.campaign.<span class="fn">findFirst</span>({ where: { id, userId } })
+<span class="comment">// ... validation ...</span>
+<span class="kw">const</span> user = <span class="kw">await</span> prisma.user.<span class="fn">findUnique</span>({ where: { id: req.session.userId! } })
+      </div>
+      <div class="fix-label">Suggested fix</div>
+      <div class="code-block" role="img" aria-label="Suggested parallel code">
+<span class="kw">const</span> [campaign, user] = <span class="kw">await</span> <span class="fn">Promise.all</span>([
+  prisma.campaign.<span class="fn">findFirst</span>({ where: { id, userId } }),
+  prisma.user.<span class="fn">findUnique</span>({ where: { id: req.session.userId! } }),
+])
+      </div>
+      <div class="finding-failure">
+        <span class="failure-prefix">Failure scenario</span>
+        Under 50ms Postgres round-trips, each sequential query adds ~50ms before the Claude call. At P99 (connection pool contention, cold DB) this is 2&times; a ~200ms round-trip. On a route that immediately follows with a 1–4 second LLM call the absolute delta is modest, but it's always wasted latency with no upside.
+      </div>
+    </div>
+  </article>
+
+  <!-- F-02 -->
+  <article class="finding sev-medium" aria-label="Finding 02">
+    <div class="finding-stripe" aria-hidden="true"></div>
+    <div class="finding-body">
+      <div class="finding-header">
+        <span class="finding-id">F-02</span>
+        <span class="finding-title">for…of loop serialises independent LLM calls</span>
+        <span class="badge badge-medium">Medium</span>
+      </div>
+      <div class="finding-location">
+        <span class="file">generate.ts</span>
+        <span>&mdash; runContentAgent loop</span>
+      </div>
+      <p class="finding-summary">
+        Each day's content generation (<code>runContentAgent</code>) is awaited inside a <code>for…of</code>, so day N+1 cannot start until day N's Claude call completes. The diff re-exposes this path by adding the <code>format</code> parameter, keeping the sequential structure. Days are independent — no output from day N is read by day N+1.
+      </p>
+      <div class="code-block" role="img" aria-label="Current sequential loop">
+<span class="comment">// current: total latency = sum of all per-day LLM calls</span>
+<span class="kw">for</span> (<span class="kw">const</span> day <span class="kw">of</span> days) {
+  <span class="kw">await</span> <span class="fn">runContentAgent</span>(day, brief, format)
+}
+      </div>
+      <div class="fix-label">Suggested fix</div>
+      <div class="code-block" role="img" aria-label="Suggested parallel with concurrency cap">
+<span class="comment">// total latency ≈ slowest single call (with a concurrency cap to avoid rate limits)</span>
+<span class="kw">const</span> CONCURRENCY = <span class="op">3</span>
+<span class="kw">await</span> <span class="fn">pLimit</span>(CONCURRENCY)(days.<span class="fn">map</span>(day =&gt; () =&gt; <span class="fn">runContentAgent</span>(day, brief, format)))
+      </div>
+      <div class="finding-failure">
+        <span class="failure-prefix">Failure scenario</span>
+        Generating 7 days at ~3s each takes ~21s sequentially. Parallelised with a cap of 3 it takes ~9s (3 batches of ~3s). At 30 days the gap is ~90s vs ~30s. Claude API rate limits make unlimited concurrency unwise; a cap of 3–5 is safe for most Anthropic tier limits.
+      </div>
+    </div>
+  </article>
+
+  <!-- F-03 -->
+  <article class="finding sev-low" aria-label="Finding 03">
+    <div class="finding-stripe" aria-hidden="true"></div>
+    <div class="finding-body">
+      <div class="finding-header">
+        <span class="finding-id">F-03</span>
+        <span class="finding-title">New Anthropic client instantiated on every analyze call</span>
+        <span class="badge badge-low">Low</span>
+      </div>
+      <div class="finding-location">
+        <span class="file">briefAnalyzer.ts</span>
+        <span>&mdash; module level</span>
+      </div>
+      <p class="finding-summary">
+        <code>briefAnalyzer.ts</code> creates a <code>new Anthropic()</code> instance on every invocation. The client object allocates an HTTP agent, parses env vars, and builds default headers each time. This matches the existing pattern in <code>arcAgent</code> and <code>contentAgent</code>, so it's not a regression — but all three files share the problem.
+      </p>
+      <div class="code-block" role="img" aria-label="Current per-call instantiation">
+<span class="comment">// instantiated fresh on every route hit</span>
+<span class="kw">async function</span> <span class="fn">analyzeLyricsForBrief</span>(lyrics, brief) {
+  <span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">Anthropic</span>()
+  <span class="comment">// ...</span>
+}
+      </div>
+      <div class="fix-label">Suggested fix</div>
+      <div class="code-block" role="img" aria-label="Module-level singleton">
+<span class="comment">// module-level singleton — one HTTP agent, one env parse, reused across all calls</span>
+<span class="kw">const</span> anthropic = <span class="kw">new</span> <span class="fn">Anthropic</span>()
+
+<span class="kw">async function</span> <span class="fn">analyzeLyricsForBrief</span>(lyrics, brief) {
+  <span class="comment">// use anthropic.messages.create(...)</span>
+}
+      </div>
+      <div class="finding-failure">
+        <span class="failure-prefix">Failure scenario</span>
+        Low impact per call — client construction takes microseconds. The real risk is GC pressure under burst traffic: if three routes hit <code>briefAnalyzer</code> concurrently, three Anthropic instances and their underlying http.Agent pools coexist. In a long-running server, this is a small but steady memory allocation. The fix is one line and has no downside.
+      </div>
+    </div>
+  </article>
+
+  <!-- F-04 -->
+  <article class="finding sev-low" aria-label="Finding 04">
+    <div class="finding-stripe" aria-hidden="true"></div>
+    <div class="finding-body">
+      <div class="finding-header">
+        <span class="finding-id">F-04</span>
+        <span class="finding-title">useEffect dependency misses silent save-failure case</span>
+        <span class="badge badge-low">Low</span>
+      </div>
+      <div class="finding-location">
+        <span class="file">Campaign/index.tsx</span>
+        <span>&mdash; brief sync useEffect</span>
+      </div>
+      <p class="finding-summary">
+        The <code>useEffect</code> syncing <code>brief</code> from <code>campaign.creativeBrief</code> uses <code>campaign?.id</code> as its dependency, which intentionally doesn't re-run on refetch (correct — prevents clobbering typing). But <code>saveBriefMutation</code> has no <code>onError</code> handler. If the save fails silently, the user sees their text, believes it was saved, and navigates away — data is lost.
+      </p>
+      <div class="code-block" role="img" aria-label="Current useEffect with no onError">
+<span class="comment">// dep is campaign?.id — won't re-run after save refetch (intentional)</span>
+<span class="fn">useEffect</span>(() =&gt; {
+  <span class="kw">if</span> (campaign?.creativeBrief) <span class="fn">setBrief</span>(campaign.creativeBrief)
+}, [campaign?.id])
+
+<span class="comment">// mutation has no onError — failure is invisible to the user</span>
+<span class="kw">const</span> saveBriefMutation = <span class="fn">useMutation</span>({
+  mutationFn: ...,
+  onSuccess: () =&gt; qc.<span class="fn">invalidateQueries</span>(...)
+})
+      </div>
+      <div class="fix-label">Suggested fix</div>
+      <div class="code-block" role="img" aria-label="Add onError handler">
+<span class="kw">const</span> saveBriefMutation = <span class="fn">useMutation</span>({
+  mutationFn: ...,
+  onSuccess: () =&gt; qc.<span class="fn">invalidateQueries</span>(...),
+  onError: () =&gt; <span class="fn">toast</span>.<span class="fn">error</span>(<span class="str">'Brief could not be saved — check your connection'</span>)
+})
+      </div>
+      <div class="finding-failure">
+        <span class="failure-prefix">Failure scenario</span>
+        User edits the brief, clicks Save, the POST returns 500 (expired session, DB error). No feedback fires. User navigates to the next page. On return, the campaign refetches, the useEffect doesn't re-run (same id), so brief state holds the edited text — but the DB still has the old value. The user has silently lost their edit.
+      </div>
+    </div>
+  </article>
+
+  <!-- F-05 -->
+  <article class="finding sev-note" aria-label="Finding 05">
+    <div class="finding-stripe" aria-hidden="true"></div>
+    <div class="finding-body">
+      <div class="finding-header">
+        <span class="finding-id">F-05</span>
+        <span class="finding-title">max_tokens: 4096 unconditionally allocated per analysis call</span>
+        <span class="badge badge-note">Note</span>
+      </div>
+      <div class="finding-location">
+        <span class="file">briefAnalyzer.ts</span>
+        <span>&mdash; analyzeLyricsForBrief</span>
+      </div>
+      <p class="finding-summary">
+        <code>max_tokens: 4096</code> was raised intentionally to prevent truncation on long lyrics. However, the token ceiling is allocated regardless of actual input length — short lyrics will complete well under 1024 tokens but the API slot is held at 4096 for the full call lifecycle on some provider configurations.
+      </p>
+      <div class="finding-failure">
+        <span class="failure-prefix">Failure scenario</span>
+        Known, documented tradeoff — raise this only if rate limit budget becomes a constraint. At current usage levels the practical cost is near zero. Worth revisiting if this route is called at volume, since Anthropic's output token limits are per-request and a lower ceiling on short inputs would free that allocation for concurrent calls.
+      </div>
+    </div>
+  </article>
+
+  <!-- F-06 -->
+  <article class="finding sev-note" aria-label="Finding 06">
+    <div class="finding-stripe" aria-hidden="true"></div>
+    <div class="finding-body">
+      <div class="finding-header">
+        <span class="finding-id">F-06</span>
+        <span class="finding-title">Anthropic client pattern is a codebase-wide inconsistency</span>
+        <span class="badge badge-note">Note</span>
+      </div>
+      <div class="finding-location">
+        <span class="file">briefAnalyzer.ts &nbsp;/&nbsp; arcAgent.ts &nbsp;/&nbsp; contentAgent.ts</span>
+      </div>
+      <p class="finding-summary">
+        All three files independently instantiate <code>new Anthropic()</code> inside their exported functions. This is not a regression from the current diff, but the diff adds a fourth integration point. Without a shared module, future changes to auth (API key rotation, custom fetch, retry config) must be applied in three or more places.
+      </p>
+      <div class="fix-label">Suggested consolidation</div>
+      <div class="code-block" role="img" aria-label="Shared client module">
+<span class="comment">// lib/anthropicClient.ts — single point of config</span>
+<span class="kw">import</span> Anthropic <span class="kw">from</span> <span class="str">'@anthropic-ai/sdk'</span>
+<span class="kw">export const</span> anthropic = <span class="kw">new</span> <span class="fn">Anthropic</span>({
+  maxRetries: <span class="op">2</span>,
+  timeout: <span class="op">60_000</span>,
+})
+      </div>
+      <div class="finding-failure">
+        <span class="failure-prefix">Failure scenario</span>
+        If the API key is rotated and needs to be sourced from a secret manager instead of env at startup, or if a custom retry/timeout policy is needed, each agent file must be found and updated. A missed file runs with the old config silently. One shared module eliminates the scatter.
+      </div>
+    </div>
+  </article>
+
+</div>
+
+<footer class="audit-footer">
+  <span>BSF Content Agent &mdash; Efficiency Audit</span>
+  <span>6 findings &nbsp;/&nbsp; 2 medium &nbsp;/&nbsp; 2 low &nbsp;/&nbsp; 2 note</span>
+</footer>
